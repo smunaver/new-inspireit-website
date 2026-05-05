@@ -1,0 +1,18 @@
+{
+  "name": "focus-matrix-app",
+  "version": "1.0.0",
+  "description": "Inspireit Focus Matrix - Enterprise Productivity Tool",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "dependencies": {
+    "electron": "^33.0.0",
+    "sudo-prompt": "^9.2.1"
+  },
+  "keywords": [],
+  "author": "InspireIT Solutions",
+  "license": "ISC",
+  "type": "commonjs"
+}

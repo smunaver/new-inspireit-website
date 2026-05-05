@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Inspireit Focus Matrix</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background: rgba(10, 10, 10, 0.95);
+            color: white;
+            font-family: 'Segoe UI', sans-serif;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            height: 100vh;
+        }
+        .drag-region {
+            -webkit-app-region: drag;
+        }
+        .no-drag {
+            -webkit-app-region: no-drag;
+        }
+        .matrix-bg {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at 50% 50%, rgba(139, 92, 246, 0.1) 0%, transparent 80%);
+            z-index: -1;
+        }
+        .glow-button {
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 0 0px rgba(139, 92, 246, 0);
+        }
+        .glow-button.active {
+            background: #8b5cf6;
+            box-shadow: 0 0 40px rgba(139, 92, 246, 0.4);
+            transform: scale(1.05);
+        }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.8); opacity: 0.5; }
+            100% { transform: scale(1.5); opacity: 0; }
+        }
+        .ring-anim {
+            animation: pulse-ring 3s infinite;
+        }
+    </style>
+</head>
+<body class="p-8 select-none">
+    <div class="matrix-bg"></div>
+    
+    <!-- Title Bar -->
+    <div class="drag-region flex justify-between items-center mb-12">
+        <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-lg bg-purple-600 flex items-center justify-center">
+                <span class="font-black italic text-sm">iIT</span>
+            </div>
+            <h1 class="text-xs font-black uppercase tracking-[0.3em] text-white/40">Focus Matrix <span class="text-white/20">v1.0</span></h1>
+        </div>
+        <div class="no-drag flex gap-4">
+            <button onclick="window.minimize()" class="text-white/40 hover:text-white transition-colors">_</button>
+            <button onclick="window.closeApp()" class="text-white/40 hover:text-red-500 transition-colors">✕</button>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="flex flex-col items-center justify-center h-[70%]">
+        <div id="statusIndicator" class="relative mb-12">
+            <div id="pulseRing" class="absolute inset-0 rounded-full border-2 border-purple-500/30 ring-anim hidden"></div>
+            <button id="mainToggle" onclick="toggleFocus()" class="glow-button w-48 h-48 rounded-full border-2 border-white/10 flex items-center justify-center bg-white/5 no-drag group">
+                <div class="text-center">
+                    <p id="toggleText" class="text-xs font-black uppercase tracking-widest text-white/40 group-hover:text-white transition-colors">Engage</p>
+                    <p class="text-2xl font-black italic tracking-tighter mt-1">MATRIX</p>
+                </div>
+            </button>
+        </div>
+
+        <div class="text-center max-w-sm">
+            <p id="statusMsg" class="text-sm font-medium text-white/60 leading-relaxed">
+                System is currently in <span class="text-white font-bold italic">PASSIVE</span> mode.<br>Distractions are permitted.
+            </p>
+        </div>
+    </div>
+
+    <!-- Bottom Stats -->
+    <div class="absolute bottom-12 left-8 right-8 flex justify-between items-end">
+        <div class="space-y-2">
+            <p class="text-[9px] font-black uppercase tracking-widest text-white/20">Blocked Domains</p>
+            <div class="flex gap-2">
+                <div class="px-3 py-1 rounded bg-white/5 border border-white/5 text-[10px] text-white/40">Facebook</div>
+                <div class="px-3 py-1 rounded bg-white/5 border border-white/5 text-[10px] text-white/40">Twitter</div>
+                <div class="px-3 py-1 rounded bg-white/5 border border-white/5 text-[10px] text-white/40">YouTube</div>
+            </div>
+        </div>
+        <div class="text-right">
+            <p class="text-[9px] font-black uppercase tracking-widest text-white/20">Security Status</p>
+            <p class="text-xs font-bold text-green-500 italic">ENCRYPTED</p>
+        </div>
+    </div>
+
+    <script>
+        const { ipcRenderer } = require('electron');
+        let isFocused = false;
+
+        function toggleFocus() {
+            // Send the intent to toggle, but don't update local state yet
+            ipcRenderer.send('toggle-focus', !isFocused);
+        }
+
+        ipcRenderer.on('focus-status', (event, res) => {
+            if (res.success) {
+                isFocused = res.enabled; // Update state only on success
+                const btn = document.getElementById('mainToggle');
+                const text = document.getElementById('toggleText');
+                const msg = document.getElementById('statusMsg');
+                const ring = document.getElementById('pulseRing');
+
+                if (res.enabled) {
+                    btn.classList.add('active');
+                    text.innerText = 'Disengage';
+                    msg.innerHTML = 'Focus Matrix <span class="text-purple-400 font-bold italic">ACTIVE</span>.<br>All distracting neural paths are blocked.';
+                    ring.classList.remove('hidden');
+                } else {
+                    btn.classList.remove('active');
+                    text.innerText = 'Engage';
+                    msg.innerHTML = 'System is currently in <span class="text-white font-bold italic">PASSIVE</span> mode.<br>Distractions are permitted.';
+                    ring.classList.add('hidden');
+                }
+            } else {
+                alert(res.error);
+                // State remains unchanged
+            }
+        });
+
+        window.minimize = () => ipcRenderer.send('minimize-app');
+        window.closeApp = () => ipcRenderer.send('close-app');
+    </script>
+</body>
+</html>
